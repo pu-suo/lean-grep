@@ -15,3 +15,8 @@ lean_grep_index/
 .claude/
 settings.local.json
 .DS_Store
+
+# Large Generated Indexes
+mathlib_index/
+my_neural_test_index/
+.lean_grep_index/

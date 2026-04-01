@@ -10,6 +10,8 @@ dependencies = [
     "bm25s",
     "numpy",
     "scikit-learn",
+    "sentence-transformers",
+    "tqdm",
     "gradio-client",
     "beautifulsoup4",
     "mcp[cli]",

@@ -24,10 +24,11 @@ def main() -> None:
     args = parser.parse_args()
 
     print(f'Parsing .lean files in: {args.directory}')
+    print('Starting ripgrep/regex parsing...')
     declarations = parse_directory(args.directory)
-    print(f'Found {len(declarations)} declarations')
+    print(f'Parsing finished. Found {len(declarations)} declarations.')
 
-    print('Building hybrid index (BM25 + TF-IDF)...')
+    print('Starting embedding generation (BM25 + neural dense)...')
     index = HybridIndex(declarations)
 
     print(f'Saving index to: {args.output}')

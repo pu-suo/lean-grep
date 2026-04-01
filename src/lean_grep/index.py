@@ -1,4 +1,4 @@
-"""Index builder: constructs BM25, dense (TF-IDF), and hybrid indexes over parsed declarations."""
+"""Index builder: constructs BM25, dense (neural), and hybrid indexes over parsed declarations."""
 
 import os
 import pickle
@@ -6,7 +6,7 @@ import re
 
 import bm25s
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from .models import Declaration, SearchResult
@@ -109,19 +109,26 @@ def declaration_to_text(decl: Declaration) -> str:
 
 
 class DenseIndex:
+    _MODEL_NAME = 'nomic-ai/nomic-embed-text-v1.5'
+
     def __init__(self, declarations: list[Declaration]) -> None:
         self.declarations = declarations
+        self.model = SentenceTransformer(self._MODEL_NAME, trust_remote_code=True)
 
         texts = [declaration_to_text(d) for d in declarations]
-        self._vectorizer = TfidfVectorizer(analyzer='word', sublinear_tf=True)
-        self._matrix = self._vectorizer.fit_transform(texts)  # (n_docs, n_terms)
+        self.embeddings = self.model.encode(
+            texts,
+            batch_size=64,
+            show_progress_bar=True,
+            convert_to_numpy=True,
+        )  # (n_docs, embedding_dim)
 
     def search(self, query: str, top_k: int = 50) -> list[SearchResult]:
         if not self.declarations:
             return []
 
-        q_vec = self._vectorizer.transform([query])           # (1, n_terms)
-        sims = cosine_similarity(q_vec, self._matrix)[0]      # (n_docs,)
+        q_vec = self.model.encode(query)                           # (embedding_dim,)
+        sims = cosine_similarity([q_vec], self.embeddings)[0]      # (n_docs,)
 
         k = min(top_k, len(self.declarations))
         top_indices = np.argpartition(sims, -k)[-k:]
@@ -134,19 +141,18 @@ class DenseIndex:
 
     def save(self, path: str) -> None:
         os.makedirs(path, exist_ok=True)
-        with open(os.path.join(path, 'dense.pkl'), 'wb') as fh:
-            pickle.dump({'declarations': self.declarations,
-                         'vectorizer': self._vectorizer,
-                         'matrix': self._matrix}, fh)
+        np.save(os.path.join(path, 'embeddings.npy'), self.embeddings)
+        with open(os.path.join(path, 'declarations.pkl'), 'wb') as fh:
+            pickle.dump(self.declarations, fh)
 
     @classmethod
     def load(cls, path: str) -> 'DenseIndex':
-        with open(os.path.join(path, 'dense.pkl'), 'rb') as fh:
-            data = pickle.load(fh)
+        with open(os.path.join(path, 'declarations.pkl'), 'rb') as fh:
+            declarations = pickle.load(fh)
         obj = cls.__new__(cls)
-        obj.declarations = data['declarations']
-        obj._vectorizer  = data['vectorizer']
-        obj._matrix      = data['matrix']
+        obj.declarations = declarations
+        obj.embeddings = np.load(os.path.join(path, 'embeddings.npy'))
+        obj.model = SentenceTransformer(cls._MODEL_NAME, trust_remote_code=True)
         return obj
 
 
