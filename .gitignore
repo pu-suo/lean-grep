@@ -1,0 +1,17 @@
+# Environments
+venv/
+.venv/
+
+# Caches & Compiled files
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Generated Indexes
+lean_grep_index/
+
+# IDE & Tooling
+.claude/
+settings.local.json
+.DS_Store
