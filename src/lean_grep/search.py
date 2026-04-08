@@ -22,10 +22,10 @@ class SearchEngine:
         self._index    = index
         self._reranker = reranker
 
-    def search(self, query: str, limit: int = 10) -> dict:
+    def search(self, query: str, limit: int = 10, search_scope: str = "all") -> dict:
         results = self._index.search(query, top_k=50)
 
-        if self._reranker is not None:
+        if self._reranker is not None and search_scope != "local":
             results = self._reranker.rerank(query, results, top_k=limit)
         else:
             results = results[:limit]

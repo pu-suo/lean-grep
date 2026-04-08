@@ -60,11 +60,18 @@ def lean_search(
     limit: int = 10,
     project_root: str | None = None,
     session_id: str | None = None,
+    search_scope: str = "all",
 ) -> dict:
     """Search Lean declarations using hybrid BM25 + TF-IDF retrieval with optional reranking.
 
     Returns ranked results and, when confidence is low, a clarification question
     together with a session_id to use in lean_search_refine.
+
+    search_scope controls which sources are included in reranking:
+      - "all"     (default) — local index + Mathlib reranker
+      - "mathlib" — same as "all"; explicitly requests Mathlib reranking
+      - "local"   — skips the Mathlib reranker entirely; returns Stage 1 RRF results
+                    so local declarations are not buried by Mathlib scores
     """
     try:
         engine = _get_engine(project_root)
@@ -75,9 +82,9 @@ def lean_search(
             if session is not None and not session.can_clarify:
                 # Max rounds reached — return current results as-is.
                 return _format_final(session.current_results[:limit])
-            results = session.current_results if session else _run_search(engine, query, limit)
+            results = session.current_results if session else _run_search(engine, query, limit, search_scope)
         else:
-            results = _run_search(engine, query, limit)
+            results = _run_search(engine, query, limit, search_scope)
 
         clarification_info = clarify(results)
 
@@ -152,8 +159,8 @@ def lean_search_refine(session_id: str, choice: str) -> dict:
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _run_search(engine: SearchEngine, query: str, limit: int):
-    raw = engine.search(query, limit=50)
+def _run_search(engine: SearchEngine, query: str, limit: int, search_scope: str = "all"):
+    raw = engine.search(query, limit=50, search_scope=search_scope)
     return [_sr_from_dict(r) for r in raw["results"]][:limit]
 
 
