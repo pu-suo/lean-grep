@@ -36,7 +36,11 @@ class SearchEngine:
         }
 
 
-def create_engine(lean_dir: str, index_path: str | None = None) -> SearchEngine:
+def create_engine(
+    lean_dir: str,
+    index_path: str | None = None,
+    alpha: float = 0.5,
+) -> SearchEngine:
     """Load or build a HybridIndex and return a SearchEngine with a LeanFinderReranker."""
     import os
 
@@ -52,7 +56,7 @@ def create_engine(lean_dir: str, index_path: str | None = None) -> SearchEngine:
         index = HybridIndex(declarations)
         index.save(save_path)
 
-    return SearchEngine(index, reranker=LeanFinderReranker())
+    return SearchEngine(index, reranker=LeanFinderReranker(alpha=alpha))
 
 
 if __name__ == "__main__":

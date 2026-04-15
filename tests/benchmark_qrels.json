@@ -1,0 +1,50 @@
+[
+  {
+    "query": "filter with always-true predicate returns the original finset",
+    "intent": "local_only",
+    "expected_top_1": "finset_filter_true",
+    "notes": "Edge-case lemma exists only in test_data/edge_cases.lean. Lean-Finder cannot return this exact qualified_name, so any additive Mathlib boost would bury this local result under unrelated Mathlib filter lemmas."
+  },
+  {
+    "query": "reversing a list twice gives back the original list",
+    "intent": "local_only",
+    "expected_top_1": "list_reverse_reverse",
+    "notes": "Local declaration with no Mathlib analogue under this exact qualified name. Tests that local files survive when Mathlib hits flood the candidate pool with List.reverse-related lemmas."
+  },
+  {
+    "query": "map of a function composition equals composition of maps",
+    "intent": "local_only",
+    "expected_top_1": "map_comp_eq",
+    "notes": "Mathlib's List.map_comp will dominate Lean-Finder results, but the local map_comp_eq is what the user is searching test_data for. Direct regression test for asymmetric boost preserving local visibility."
+  },
+  {
+    "query": "addition on natural numbers is associative",
+    "intent": "local_over_mathlib",
+    "expected_top_1": "add_assoc_nat",
+    "notes": "Mathlib has many add_assoc variants that Lean-Finder will surface strongly. The local add_assoc_nat must still win on lexical/semantic match — direct regression test for the Missing Voter bias."
+  },
+  {
+    "query": "commutativity of addition in a commutative ring",
+    "intent": "local_over_mathlib",
+    "expected_top_1": "ring_add_comm",
+    "notes": "Mathlib's add_comm has overwhelming third-vote authority. Local ring_add_comm must not be drowned out by the asymmetric multiplier when its base score is competitive."
+  },
+  {
+    "query": "nonzero field element times its inverse equals one",
+    "intent": "local_over_mathlib",
+    "expected_top_1": "field_mul_inv_cancel",
+    "notes": "Mathlib mul_inv_cancel will appear in Lean-Finder results. Verifies a local type-class lemma with strong lexical match still ranks #1 after the multiplicative boost."
+  },
+  {
+    "query": "square of a natural number",
+    "intent": "local_over_mathlib",
+    "expected_top_1": "square",
+    "notes": "Mathlib has Nat.sq, sq, and pow-based squaring that Lean-Finder will surface. The local def 'square' has an unambiguous lexical match and must not be displaced by Mathlib boost spam."
+  },
+  {
+    "query": "Foo namespace add_comm lemma",
+    "intent": "namespace_ambiguity",
+    "expected_top_1": "Foo.foo_add_comm",
+    "notes": "Explicit namespace cue distinguishes Foo.foo_add_comm from Nat.add_comm', Int.add_comm', ring_add_comm, and outside_namespace. Verifies the reranker preserves namespace specificity from the base hybrid score and does not let an unqualified Mathlib add_comm hit override it."
+  }
+]

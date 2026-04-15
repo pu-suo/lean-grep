@@ -13,12 +13,13 @@ _DEFAULT_ENDPOINT = "delta-lab-ai/Lean-Finder"
 
 
 class LeanFinderReranker:
-    def __init__(self, endpoint_url: str | None = None) -> None:
+    def __init__(self, endpoint_url: str | None = None, alpha: float = 0.5) -> None:
         self.endpoint_url = (
             endpoint_url
             or os.environ.get("LEAN_FINDER_URL")
             or _DEFAULT_ENDPOINT
         )
+        self.alpha = alpha
 
     @property
     def is_available(self) -> bool:
@@ -47,7 +48,8 @@ class LeanFinderReranker:
             for sr in candidates:
                 qname = sr.declaration.qualified_name
                 if qname in lf_names:
-                    sr.score += 2.0 - (lf_names.index(qname) * 0.1)
+                    api_rank = lf_names.index(qname) + 1
+                    sr.score = sr.score * (1.0 + (self.alpha / api_rank))
 
         except Exception as e:
             logger.warning("LeanFinderReranker failed, returning unmodified candidates: %s", e)

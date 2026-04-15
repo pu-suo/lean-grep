@@ -22,12 +22,13 @@ _cache_lock = threading.Lock()
 _DEFAULT_ROOT = "."
 
 
-def _get_engine(project_root: str | None) -> SearchEngine:
+def _get_engine(project_root: str | None, alpha: float = 0.5) -> SearchEngine:
     root = project_root or _DEFAULT_ROOT
+    cache_key = f"{root}:alpha={alpha}"
     with _cache_lock:
-        if root not in _engine_cache:
-            _engine_cache[root] = create_engine(root)
-        return _engine_cache[root]
+        if cache_key not in _engine_cache:
+            _engine_cache[cache_key] = create_engine(root, alpha=alpha)
+        return _engine_cache[cache_key]
 
 
 # ---------------------------------------------------------------------------
@@ -61,6 +62,7 @@ def lean_search(
     project_root: str | None = None,
     session_id: str | None = None,
     search_scope: str = "all",
+    alpha: float = 0.5,
 ) -> dict:
     """Search Lean declarations using hybrid BM25 + TF-IDF retrieval with optional reranking.
 
@@ -74,7 +76,7 @@ def lean_search(
                     so local declarations are not buried by Mathlib scores
     """
     try:
-        engine = _get_engine(project_root)
+        engine = _get_engine(project_root, alpha=alpha)
 
         # Resume an existing session's result set if session_id is provided.
         if session_id:
